@@ -7,6 +7,10 @@ itself when a request fits. They work in Claude Code and in Codex, and are writt
 
 | Skill | What it is for | Try it with |
 |---|---|---|
+| [game-plan](game-plan/SKILL.md) | Agreeing on a new game or a large feature before any code: the questions that change the game, what is left out, how "done" is recognized, and the smallest playable version that shows whether the idea is fun | "I have an idea for a survival game, let's plan it" |
+| [game-producer](game-producer/SKILL.md) | Work too big for one session or one agent: playable milestones, splitting work without conflicts in scenes and assets, which model for what, handoff documents, decisions with reasons, unattended runs, when to stop | "Build this with several agents, it may run overnight" |
+| [game-verify](game-verify/SKILL.md) | Checking changes in the running game instead of trusting tests: starting and capturing it in each engine, logs, frame time, and a script that finds flicker, popping and frozen frames in a one-second burst | "The tests pass, but the shadows flicker. Look at it yourself" |
+| [game-review-panel](game-review-panel/SKILL.md) | Independent reviewers with different viewpoints (new player, genre veteran, art director, performance, bug hunter …) look for faults; findings are verified, fixed and reviewed again, with a limit on rounds | "Is the demo good enough to publish? Be harsh" |
 | [game-polish](game-polish/SKILL.md) | Making a game look, feel and run better. Goes from the complaint ("it looks flat", "the jump feels bad") to its cause, and picks from 27 rendering, animation and game-feel techniques: lighting, shadows, materials, vegetation, water, particles, color, camera, impact | "My platformer looks lifeless, what should I change?" |
 
 ## Install
@@ -23,6 +27,8 @@ for s in */SKILL.md; do
   ln -sfn "$d" ~/.agents/skills/"$(basename "$d")"   # Codex
 done
 ```
+
+`game-verify` contains a small Python script that needs numpy and Pillow, and ffmpeg for videos.
 
 Run the loop again after a new skill has been added. Sessions that are already open may need a restart to see it.
 
