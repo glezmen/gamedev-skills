@@ -1,0 +1,53 @@
+# gamedev-skills
+
+Skills for AI coding agents that help with game development. A skill is a folder of instructions that the agent opens by
+itself when a request fits. They work in Claude Code and in Codex, and are written for any engine and any game.
+
+## Skills
+
+| Skill | What it is for | Try it with |
+|---|---|---|
+| [game-polish](game-polish/SKILL.md) | Making a game look, feel and run better. Goes from the complaint ("it looks flat", "the jump feels bad") to its cause, and picks from 27 rendering, animation and game-feel techniques: lighting, shadows, materials, vegetation, water, particles, color, camera, impact | "My platformer looks lifeless, what should I change?" |
+
+## Install
+
+Clone the repository, then link the skills into the folders the agents read. With links, a `git pull` updates them.
+
+```bash
+git clone https://github.com/glezmen/gamedev-skills.git
+cd gamedev-skills
+mkdir -p ~/.claude/skills ~/.agents/skills
+for s in */SKILL.md; do
+  d="$PWD/$(dirname "$s")"
+  ln -sfn "$d" ~/.claude/skills/"$(basename "$d")"   # Claude Code
+  ln -sfn "$d" ~/.agents/skills/"$(basename "$d")"   # Codex
+done
+```
+
+Run the loop again after a new skill has been added. Sessions that are already open may need a restart to see it.
+
+To install a skill for one project only, link or copy its folder into `.claude/skills/` (Claude Code) or `.agents/skills/`
+(Codex) inside that project.
+
+## Use
+
+Just describe what you want; the agent decides whether a skill fits. To call one by name, type `/game-polish` in Claude Code or
+`$game-polish` in Codex. Codex may show its model only the skills' names, without the descriptions, so there the name is the
+safer way.
+
+## Add a skill
+
+```
+my-skill/
+├── SKILL.md         required: name, description, instructions
+└── references/      optional: details, opened only when needed
+```
+
+- `SKILL.md` starts with a YAML header holding `name` (the same as the folder) and `description`.
+- Choose a name that says what the skill is for; some agents see nothing else before they open it.
+- The description decides when the skill is used. Say what it does, when to use it, in words people really type, and when
+  not to. Keep it under 1024 characters.
+- Keep `SKILL.md` short: the way of working and the decisions. Put details into `references/` and say when to open which file.
+- Keep it general: no paths, names or rules of a single game.
+- Facts about engines age. Note the version they were checked against, and tell the agent to look at the installed one.
+- Try it on a few real requests, including some where it should stay out of the way, then add it to the table above.
