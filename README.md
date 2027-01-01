@@ -13,6 +13,7 @@ itself when a request fits. They work in Claude Code and in Codex, and are writt
 | [game-verify](game-verify/SKILL.md) | Checking changes in the running game instead of trusting tests: starting and capturing it in each engine, logs, frame time, and a script that finds flicker, popping and frozen frames in a one-second burst | "The tests pass, but the shadows flicker. Look at it yourself" |
 | [game-review-panel](game-review-panel/SKILL.md) | Independent reviewers with different viewpoints (new player, genre veteran, art director, performance, bug hunter …) look for faults; findings are verified, fixed and reviewed again, with a limit on rounds | "Is the demo good enough to publish? Be harsh" |
 | [game-polish](game-polish/SKILL.md) | Making a game look, feel and run better. Goes from the complaint ("it looks flat", "the jump feels bad") to its cause, and picks from 27 rendering, animation and game-feel techniques: lighting, shadows, materials, vegetation, water, particles, color, camera, impact | "My platformer looks lifeless, what should I change?" |
+| [game-trailer](game-trailer/SKILL.md) | Trailers and short gameplay videos from real footage: the hook and the order of the shots, recording a clip library, scripts that measure the music, cut on its beat and check the finished film, and what Steam, YouTube, Shorts, TikTok, Reels and X each want | "Make a fast 30 s gameplay trailer for Steam, no logo, cut to this music" |
 
 ## Install
 
@@ -29,8 +30,8 @@ for s in */SKILL.md; do
 done
 ```
 
-`game-verify` contains a small Python script that needs numpy and Pillow, and ffmpeg for videos. `game-test-writer` contains a
-start script and a hook for GUT (Godot), which are copied into the game's project.
+`game-verify` and `game-trailer` contain small Python scripts that need numpy and Pillow, and ffmpeg for videos (`game-trailer`
+always needs it). `game-test-writer` contains a start script and a hook for GUT (Godot), which are copied into the game's project.
 
 Run the loop again after a new skill has been added. Sessions that are already open may need a restart to see it.
 
