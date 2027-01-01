@@ -26,33 +26,43 @@ music · Music · Sound · Text and end card
 
 | Field | Meaning |
 |---|---|
-| `bars`, `beats`, `seconds`, `to` | How long the shot lasts. `bars` may be 0.5. `to` is a time in the film, `first_bar`, `final_hit` or `end` |
+| `fps` | 60, or 30 if the clips have only 30 |
+| `bars`, `beats`, `seconds`, `to` | How long the shot lasts. `bars` may be 0.5. `to` is a time, see below |
 | `in` | Second of the clip where the shot begins |
-| `moment`, `at` | Instead of `in`: this second of the clip falls on that time of the film. For crashes, landings, goals |
+| `moment`, `at` | Instead of `in`: this second of the clip falls on that time. For crashes, landings, goals. Find it with `sheet.py --from --to` |
 | `subject`, `hud` | For the count in `--plan`; warns if the same subject comes twice in a row |
-| `music.from` | Start inside the track, for shorts: take the strongest part. Use a bar line from the `.json` |
+| `music` | `from`: start inside the track, best on a bar line from the `.json`. `fade_out`: seconds of fading at the end. `gain_db` |
+| `final_hit` | Only if `beats.py` chose the wrong one: the right time, for example `"bar 48"` |
+| `length` | Length of the film, if it is to end before the track does |
 | `game_sound_db` | Volume of the clips' own sound (in the clip, or a `.wav` of the same name beside it). Leave it out for music only. `gain_db` and `mute` per shot |
 | `focus` | When a wide clip has to fill a tall film: 0 keeps the left part, 1 the right |
 | `texts` | `shots` or `from`/`to`; `y` is the height in the picture from 0 to 1; `size` in pixels |
 | `end` | `y`, `width`, `size`; `dim` from 0 to 1 darkens the picture, normally left out |
-| `crf` | Quality, default 16; lower is better and larger |
+| `crf`, `lufs` | Quality, default 16, lower is better and larger. Loudness, default −14 |
 
-`from`, `at` and `to` count from the start of the film. The values in the `.json` of `beats.py` count from the start of
-the track.
+**Times** (`to`, `at`, `final_hit`, and `from` of texts and `end`) can be written in four ways:
+
+- a number: seconds of the film
+- `"bar 12"` or `"bar 12.5"`: as numbered in the picture and the accents of `beats.py`
+- `"track 87.28"`: second of the track, as in the `.json`
+- `"first_bar"`: first bar line later than 0.4 s after the start of the film · `"final_hit"` · `"end"`: where the track
+  ends, or `length`
 
 Do not write cut times by hand from a tempo ("129 bpm, so every 1.86 s"). Real tracks drift, and after 20 cuts it shows.
 
 ## Structure of a gameplay trailer
 
-30 seconds at about 128 bpm are 16 bars of 1.9 s: 17 to 20 shots.
+30 seconds at about 128 bpm are 16 bars of 1.9 s: 17 to 20 shots. 20 seconds are 10 or 11 bars: 12 to 15 shots.
 
-| Part | Bars | Shots |
-|---|---|---|
-| Opening | Until the first bar line | The second best moment, already in motion |
-| Groove | 2 to 7 | One bar per shot, twice two half-bar shots. The biggest pictures on the accents. HUD on, HUD off, in turns |
-| Change of color | 8 to 10 | Other light or place: dusk, cave, storm, snow |
-| Breakdown | 11 to 14 | The music thins out. Still action, but wider and a little longer |
-| Final hit | 15 to 16 | The climax exactly on the hit: explosion, victory, touchdown. End 1 to 1.5 s later |
+| Part | Of the film | Bars at 30 s | Shots |
+|---|---|---|---|
+| Opening | First shot | 1 | The second best moment, already in motion. Ends on a bar line |
+| Groove | To 45 % | 2 to 7 | One bar per shot, twice two half-bar shots. The biggest pictures on the accents. HUD on, HUD off, in turns |
+| Change of color | To 60 % | 8 to 10 | Other light or place: dusk, cave, storm, snow |
+| Breakdown | To 85 % | 11 to 14 | The music thins out. Still action, but wider and a little longer. Under 25 s leave it out |
+| Final hit | The rest | 15 to 16 | The climax exactly on the hit: explosion, victory, touchdown. End when the music has rung out, 1 to 3 s later |
+
+This is a pattern, not a law: where the track has its break and its hits decides.
 
 No logo, no text, no end card. Each subject gets about the same time.
 
@@ -98,14 +108,16 @@ Open the picture written by `beats.py`:
 
 - Brightness is loudness per bar: dark bars get long, calm shots, bright ones get short ones.
 - Yellow triangles are accents. The biggest pictures start there.
-- The red line is a suggestion for the final hit: the strongest of the last five bar lines. Check that the track really
-  ends there, otherwise write the second yourself.
+- The red line is a suggestion for the final hit: the last bar line that is nearly as loud as the loudest near the end.
+  After it the track should only ring out. If not, set `final_hit` in the edit list. A loop has no final hit at all.
 - **Compare the first bar lines with the waveform.** In a soft intro the script, like every other one, can be a few
   tenths of a second off. A visible jump in loudness beside a line is the real place.
 - Wrong tempo by half or double: `--bpm`. Right beats, wrong "one": `--shift 1`, `2` or `3`. Not in four: `--meter 3`.
 
-A track that is too long: take the strongest passage with `from` and let the film end on a bar line with `fade_out`, or
-ask for an edit that ends properly. A real ending is worth more than any fade.
+**A track that is longer than the film:** a real ending is worth more than any fade. So first try to use the track's own
+ending: set `from` to the bar line that lies one film length before the end of the track, and its final hit closes your
+film. If the strongest part is elsewhere, take that, end on a bar line with `"fade_out": 1`, or ask for an edit with a
+proper ending.
 
 ## Music
 
@@ -132,7 +144,7 @@ ask for an edit that ends properly. A real ending is worth more than any fade.
 - Text says what the picture cannot: "Build your own airline", not "Amazing graphics". If the line fits any other game,
   leave it out.
 - 2 to 6 words, at least 1.5 s, one font, one place. The font of the game or its logo.
-- Never over the subject. Look at every text in `shots.jpg`.
+- Never over the subject. Look at every text in `shots-1.jpg`.
 - Spelling: let someone else read it. Each language is a version of its own; ask before making more than one.
 - End card: put the logo where the last shot is empty, usually the sky, so that the subject stays in view. Choose or
   record the last shot for that.

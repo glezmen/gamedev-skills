@@ -122,9 +122,10 @@ edit lists refer to them. With it a table:
 | Clip | What happens | Subject | Place, time, weather | HUD | Best second |
 |---|---|---|---|---|---|
 
-Make a contact sheet per clip and look at it: six pictures at even distances show at once whether the hero is missing or
-stands in the dark. Show the owner the sheets, not only the finished trailer. Keep clips out of version control, but
-keep scenes, edit lists and the command in it.
+`sheet.py clips/library --out sheets` draws eight pictures of every clip with their seconds and prints where the picture
+changes most. Look at them: it shows at once whether the hero is missing, stands in the dark, or hangs still in the
+frame. For the exact second of an event take a close look with `--from` and `--to`. Show the owner the sheets, not only
+the finished trailer. Keep clips out of version control, but keep scenes, edit lists and the command in it.
 
 ## What did not work
 

@@ -7,10 +7,13 @@
 
     check.py film.mp4 --for steam [--beats track.beats.json [--music-from 0]] [--out folder]
 
+--music-from is the "from" of the music in the edit list; without it a film that starts inside its track seems off the beat.
+
 --for: steam, youtube, shorts, tiktok, reels, x. Prints OK / LOOK / BAD lines; BAD ends with exit code 1.
 
 Pictures in the output folder:
-  shots.jpg     the middle of every shot with its number and time: variety, repeated subjects, wrong pictures
+  shots-1.jpg … beginning, middle and end of every shot with its number and time: variety, repeated subjects, wrong
+                pictures, and whether the event of the shot is really seen before the cut
   opening.jpg   the first five seconds: is it the game, is something happening, without sound?
   micro.jpg     six moments spread over the film: roughly what Steam's six-second micro trailer shows
   clear.jpg     tall films only: what the apps' own texts and buttons cover is dimmed
@@ -88,8 +91,8 @@ def grab(path, t, width):
     return Image.open(io.BytesIO(r)).convert("RGB") if r else None
 
 
-def sheet(path, times, out, labels, tall, dim=False):
-    width, cols = (200, 8) if tall else (380, 4)
+def sheet(path, times, out, labels, tall, dim=False, width=None, cols=None):
+    width, cols = width or (200 if tall else 380), cols or (8 if tall else 4)
     with ThreadPoolExecutor(4) as pool:
         pics = list(zip(pool.map(lambda t: grab(path, t, width), times), labels))
     pics = [(p, l) for p, l in pics if p]
@@ -179,6 +182,11 @@ def main():
         loud, peak = float(re.findall(r"I:\s+(-?[\d.]+|-inf) LUFS", log)[-1]), float(re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", log)[-1])
         say("OK" if -16 <= loud <= -12 else "LOOK", f"loudness {loud:.1f} LUFS (about -14 is usual)")
         say("OK" if peak <= -0.9 else "LOOK", f"highest peak {peak:.1f} dBTP (-1 or lower, or compression distorts it)")
+        tail = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", a.film, "-vn", "-ac", "1", "-ar", "8000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
+        tail = tail[:int(seconds * 8000)][-800:-240]  # from 0.10 to 0.03 s before the end
+        ring = 20 * np.log10(np.sqrt((tail ** 2).mean()) + 1e-6) if len(tail) else -120
+        if ring > loud - 12:
+            say("LOOK", f"the sound is cut off at the end ({ring:.0f} dB): let the film end where the track ends, or give the music a fade_out")
         say("OK" if s["sample_rate"] in ("44100", "48000") else "BAD", f"{s['codec_name']} {s['sample_rate']} Hz, {s['channels']} channels")
     if a.beats:
         b = json.loads(Path(a.beats).read_text())
@@ -190,7 +198,13 @@ def main():
     # ---- pictures to look at
     tall = h > w
     ends = starts[1:] + [len(f)]
-    sheet(a.film, [(i + j) / 2 / fps for i, j in zip(starts, ends)], out / "shots.jpg", [f"{n}: {i / fps:.1f}-{j / fps:.1f} s" for n, (i, j) in enumerate(zip(starts, ends), 1)], tall)
+    for old in out.glob("shots-*.jpg"):
+        old.unlink()
+    rows = [(n, i, j) for n, (i, j) in enumerate(zip(starts, ends), 1)]
+    for part in range(0, len(rows), 24):
+        some = rows[part:part + 24]
+        sheet(a.film, [t / fps for _, i, j in some for t in (i + 1, (i + j) / 2, max(i, j - 2))], out / f"shots-{part // 24 + 1}.jpg",
+              [text for n, i, j in some for text in (f"{n}: {i / fps:.2f} s", "", f"to {j / fps:.2f} s")], tall, width=130 if tall else 250, cols=12 if tall else 6)
     early = [0, 0.5, 1, 1.5, 2, 3, 4, 5]
     sheet(a.film, early, out / "opening.jpg", [f"{t:g} s" for t in early], tall)
     micro = [seconds * (k + 0.5) / 6 for k in range(6)]

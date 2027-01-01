@@ -195,8 +195,8 @@ def main():
             break
     accents = [{"time": round(float(beats[i]), 3), "bar": round(float(np.interp(beats[i], bars, np.arange(1, len(bars) + 1))), 2),
                 "weight": round(float(weight[i]), 2)} for i in sorted(picked)]
-    last = [i for i in range(phase, len(beats), a.meter) if beats[i] > bars[-min(5, len(bars))] - 0.01]
-    final = float(beats[max(last, key=lambda i: weight[i])])  # the strongest of the last five bar lines
+    last = [(float(t), level(t, t + 0.35)) for t in bars[-8:] if t + 0.35 < seconds] or [(float(bars[-1]), 0.0)]
+    final = [t for t, v in last if v > max(v for _, v in last) - 4][-1]  # after it the track only fades
 
     out = Path(a.out or Path(a.track).stem + ".beats")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -220,7 +220,7 @@ def main():
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
             w.writeframes((np.clip(y, -1, 1) * 32767).astype("<i2").tobytes())
     print(f"{seconds:.1f} s, {data['bpm']} bpm, {len(bars)} bars of about {np.diff(bars).mean():.2f} s, bar lines: {data['bar_line_confidence']}")
-    print("first bar at", data["bars"][0], "s, final hit at", data["final_hit"], "s")
+    print("bar lines at", ", ".join(f"{t:.2f}" for t in data["bars"][:4]), f"… s; final hit at {final:.2f} s (bar {int(np.abs(bars - final).argmin()) + 1}), the track ends {seconds - final:.1f} s later")
     print("accents:", ", ".join(f"{v['time']:.2f} s (bar {v['bar']:g})" for v in accents))
     print(f"wrote {out}.json and {out}.png" + (f" and {a.click}" if a.click else ""))
 

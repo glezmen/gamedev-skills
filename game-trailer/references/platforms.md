@@ -36,7 +36,7 @@ kHz stereo, about −14 LUFS, peaks below −1 dBTP. `cut.py` does that.
 
 **File (official):** up to 1920×1080, 30/29.97 or 60/59.94 fps, more than 5,000 kbit/s (20,000 is a good value), .mp4,
 .mov or .wmv, H.264 and AAC, 44.1 or 48 kHz. Other shapes than 16:9 get bars. Steam makes 360p to 1080p versions from
-your file, so upload the best you have.
+your file, so upload the best you have. Clips recorded at 30 fps stay at 30.
 - Category: "Gameplay" for the gameplay trailer, "General / Cinematic", "Teaser" or "Interview / Dev Diary" for others.
   Players see the category and the name, so give it a proper name.
 - Poster: a frame of the video itself, 1920×1080, jpg or png, without text.

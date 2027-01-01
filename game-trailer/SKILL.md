@@ -22,6 +22,8 @@ the music, and a file the platform does not ruin.
 
 1. **Look at what exists:** earlier trailers and their edit lists, capture scripts, clip folders, logo, font, music, and
    past decisions of the owner ("no logo", "English only"). Repeat what was approved; do not repeat what was rejected.
+   If the project has its own cutting script, use it when it can do what is asked, and take `sheet.py` and `check.py`
+   from here. Use `cut.py` when there is none, or when it would have to be rebuilt first.
 2. **Settle four things.** Ask only for what you cannot find, in one message:
    - Where will it be shown? That decides the kind, see the table below.
    - What is the one thing this game has that others do not? One sentence. It is the hook.
@@ -29,13 +31,14 @@ the music, and a file the platform does not ruin.
    - What can a viewer do today: wishlist, play a demo, buy? Check that the page is public before a film sends people
      there.
 3. **Write the shot list before recording.** One line per shot: what happens, who is on screen, time of day, HUD or not,
-   why it is in. Mark the hook and the final moment.
+   why it is in. Mark the hook and the final moment. **If a clip library exists,** turn it around: look at it with
+   `sheet.py`, note the best second of each clip, write the shot list from that, and record only what is missing.
 4. **Record a clip library**, two to three times as many clips as needed, each 6 to 10 seconds, by a script that can
    record them again: [references/capture.md](references/capture.md). Swapping a shot later then takes a minute.
 5. **Measure the music** with `beats.py` and look at its picture. Long shots go on the quiet parts, the strongest
    pictures on the accents, the climax on the final hit.
 6. **Cut a draft** with `cut.py --draft`, run `check.py`, and **look at its picture sheets yourself**. Replace the three
-   weakest shots. Repeat until you would not swap any.
+   weakest shots. Two rounds are enough if nothing new can be recorded; then name the shots that are still weak.
 7. **Render the final film and the versions** for the other places. A portrait version is recorded in portrait, not
    cropped.
 8. **Hand over** as described at the end. Uploading or publishing is a separate step that needs the owner's yes.
@@ -47,7 +50,7 @@ about the platform at hand.
 
 | Kind | For | Length | Shots | Logo, text | HUD |
 |---|---|---|---|---|---|
-| **Gameplay trailer** | First video on Steam, the default | 30 s (to 60) | 1 to 2 s, the fastest moments only | None | In about every second shot |
+| **Gameplay trailer** | First video on Steam, the default | 30 s (15 to 60) | 1 to 2 s, the fastest moments only | None | In about every second shot |
 | **Overview trailer** | YouTube, press, website, second video on Steam | 60 to 90 s | 2 s, grouped in chapters | Three to five short lines, end card | Where it explains something |
 | **Short** | Shorts, TikTok, Reels | 10 to 35 s | One idea from start to end | Hook line from the first frame, end card | Only if it is part of the idea |
 | **Clip** | X, Discord, a GIF | 5 to 20 s | One to three, the whole loop of the game | One line at most | As the player sees it |
@@ -70,8 +73,13 @@ pictures and still do not know what they would do in the game.
 - A shot must be understood in one second at the size of a thumbnail. If you have to explain it, it is out.
 - Enter a shot when the action is already running and leave before it is over.
 - **Share the screen time.** If the game has six vehicles, heroes or worlds, all of them appear about equally often, and
-  never the same one twice in a row. `cut.py` counts this if every shot has a `subject`.
-- Also alternate place, light, distance and direction of movement. Nothing appears more than three times.
+  never the same one twice in a row. `cut.py` counts this if every shot has a `subject`. If the fast clips nearly all
+  show the same one, record fast clips of the others; if that is not possible, the better shot wins over the equal
+  share, and you say so when handing over.
+- Also alternate place, light, distance and direction of movement. No place and no composition (the hero from behind,
+  flying through a ring) more than three times.
+- Something must move against the background. A vehicle that hangs still in the frame while the camera keeps pace is a
+  photo, however fast it is.
 - Nothing covers the thing the shot is about: no logo, no text, no mission box, no end card.
 - "Night" means dusk: lights on, sky still blue. Real night is a black picture on a phone.
 - Views in which the hero disappears (cockpit, map, menu) only if they are what the game is about.
@@ -83,7 +91,8 @@ pictures and still do not know what they would do in the game.
 - After a climax, one calmer shot. Without a low there is no high.
 
 **The end**
-- The climax falls on the final hit. Then stop; do not let it trickle out.
+- The climax falls on the final hit. The film ends when the music has rung out, 1 to 3 seconds later, never in the
+  middle of a sound.
 - The end stays bright: no darkening, no fade to black, unless the owner wants it.
 - An end card, if any, appears over the last shot while the game goes on: logo, one line, one thing to do. No list of
   platforms.
@@ -102,10 +111,12 @@ They need ffmpeg and Python with numpy and Pillow (`uv run` fetches the packages
 
 ```bash
 S=<skill folder>/scripts
+python3 $S/sheet.py clips/library --out sheets   # what is in the clips: eight pictures of each, with seconds
+python3 $S/sheet.py clip.mp4 --from 4 --to 6     # ten pictures per second, to find the exact moment of an event
 python3 $S/beats.py track.m4a --out music        # music.json and music.png: bars, accents, final hit
 python3 $S/cut.py edit.json --plan               # times of all shots, screen time per subject
 python3 $S/cut.py edit.json --draft              # half size, seconds to render; without --draft the real film
-python3 $S/check.py film.mp4 --for steam --beats music.json --out check
+python3 $S/check.py film.mp4 --for steam --beats music.json --music-from 0 --out check   # cut.py prints this line
 ```
 
 - **The edit list** is a small JSON file, described in [references/editing.md](references/editing.md) with ready-made
@@ -114,10 +125,9 @@ python3 $S/check.py film.mp4 --for steam --beats music.json --out check
   with clicks; ask the user to listen to it for ten seconds if the script says "poor", or if the picture shows the loud
   hits beside the lines. Look especially at the first bars of a track with a soft intro.
 - **`check.py` finds mistakes, not boredom.** It knows wrong sizes, washed-out colors, doubled frames, cuts beside the
-  beat, black ends and loudness. Then look at `opening.jpg` (would you stay?), `shots.jpg` (repeats? dull ones?),
+  beat, black ends, loudness and a sound that is cut off. Then look at `opening.jpg` (would you stay?), `shots-1.jpg`
+  (beginning, middle and end of every shot: repeats? dull ones? is the event over before the cut, or not there yet?),
   `micro.jpg` (about what Steam makes of it) and `clear.jpg` (does an app's button cover the text?).
-
-If the project already has its own cutting script that works, use that, and take only `check.py` from here.
 
 ## What goes wrong most often
 
@@ -127,7 +137,8 @@ If the project already has its own cutting script that works, use that, and take
 | "What do you do in this game?" | Only pretty views, HUD hidden everywhere | Show the HUD in half of the shots, one passage with cause and effect |
 | "Always the same plane" | Clips chosen one by one | Count subjects with `--plan`, record what is missing |
 | The hero jumps back and forth by pixels | The recorder's clock or the camera, not the game | "Even motion" in capture.md |
-| It stutters | 30 fps clips in a 60 fps film | Record again at the film's rate |
+| It stutters | 30 fps clips in a 60 fps film | Record again at 60, or make the film with `"fps": 30` |
+| The explosion is missing | `moment` guessed from a few pictures | `sheet.py --from --to`, then look at the last picture of the shot |
 | Blurry, blocky | Enlarged, or compressed twice with few bits | Cut from the original clips, high bit rate for the upload |
 | Gray or too dark after upload | Color range not marked or not converted | `cut.py` writes limited-range BT.709; do not change it afterwards |
 | Cuts feel late | Bars taken from a tempo, or a wrong first bar | Measure, look at the picture, compare with the click track |
@@ -144,8 +155,8 @@ Weakest shots: <two or three, and what could replace them>
 Not judged: <sound by ear; music license; what the user has to decide>
 ```
 
-For each upload also write title, description and tags into a text file beside the film, in the language of the
-audience. Say plainly which shots you find weak: the owner decides faster with that than with praise.
+If the film is going to be uploaded, also write title, description and tags into a text file beside it, in the language
+of the audience. Say plainly which shots you find weak: the owner decides faster with that than with praise.
 
 Sources: the owner's rules come from the trailers and shorts of a low-poly flight game (November and December 2026).
 Opening, HUD, pacing, logos: Derek Lieu, https://www.derek-lieu.com/blog and

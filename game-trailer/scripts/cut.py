@@ -15,6 +15,7 @@ from the start of the film, so that rounding never adds up and the last cut is a
 import argparse
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -59,10 +60,13 @@ class Edit:
         self.music = e.get("music")
         self.start = (self.music or {}).get("from", 0.0)
         beats = json.loads(self.path(e["beats"]).read_text()) if "beats" in e else {"bars": [], "beats": [], "final_hit": None}
-        self.bars = [t - self.start for t in beats["bars"] if t - self.start > -0.01]
+        self.track_bars = [t - self.start for t in beats["bars"]]  # in film time; those before the film are negative
+        self.bars = [t for t in self.track_bars if t > -0.01]
         self.meter = beats.get("meter", 4)
         self.final = beats["final_hit"] - self.start if beats["final_hit"] else None
         self.length = e.get("length") or (probe(self.path(self.music["file"]))["seconds"] - self.start if self.music else None)
+        if "final_hit" in e:
+            self.final = self.named(e["final_hit"])
         self.shots = self.place()
         self.length = self.shots[-1]["t1"]
 
@@ -86,10 +90,22 @@ class Edit:
         return i + (t - b[i]) / (b[i + 1] - b[i])
 
     def named(self, v):
-        names = {"first_bar": next((b for b in self.bars if b > 0.4), None), "final_hit": self.final, "end": self.length}
-        t = names.get(v) if isinstance(v, str) else float(v)
+        """A time of the film: seconds, "bar 12.5" and "track 87.3" as beats.py counts them, or a name."""
+        if not isinstance(v, str):
+            return float(v)
+        kind, _, number = v.partition(" ")
+        try:
+            if kind == "track":
+                return float(number) - self.start
+            if kind == "bar" and len(self.track_bars) > 1:
+                x = float(number) - 1
+                i = min(max(int(x), 0), len(self.track_bars) - 2)
+                return self.track_bars[i] + (x - i) * (self.track_bars[i + 1] - self.track_bars[i])
+        except ValueError:
+            pass
+        t = {"first_bar": next((b for b in self.bars if b > 0.4), None), "final_hit": self.final, "end": self.length}.get(v)
         if t is None:
-            sys.exit(f"unknown time {v!r}: use seconds, first_bar, final_hit or end")
+            sys.exit(f"unknown time {v!r}: use seconds of the film, \"bar 12\", \"track 87.3\", first_bar, final_hit or end (bars need \"beats\")")
         return t
 
     def place(self):
@@ -137,6 +153,11 @@ class Edit:
             print(f"{s['n']:3}  {s['t0']:6.2f} +{s['t1'] - s['t0']:.2f}  {s['clip']} @{s['in']:.2f}  {s.get('subject', '')}{'  hud' if s.get('hud') else ''}  {'; '.join(notes)}".rstrip())
         for name, (n, sec) in sorted(who.items(), key=lambda kv: -kv[1][1]):
             print(f"     {name}: {n} shots, {sec:.1f} s")
+        times = [sec for _, sec in who.values()]
+        if len(times) > 2 and max(times) > 2 * sum(times) / len(times):
+            print("     UNEVEN: one subject has more than twice its share of the time")
+        if self.fps > 31 and all(s["info"]["fps"] < 31 for s in self.shots):
+            print("     All clips have 30 fps or less: set \"fps\": 30, or record them again at 60")
         print(f"     {self.length:.2f} s, {len(self.shots)} shots, {sum(bool(s.get('hud')) for s in self.shots)} with HUD")
 
 
@@ -206,9 +227,9 @@ def sound(edit, tmp):
     inputs, parts, names = [], [], []
     if edit.music:
         m = edit.music
-        fade = m.get("fade_out", 0)
+        fade = max(m.get("fade_out", 0), 0.02)  # never a click at the end
         inputs += ["-ss", edit.start, "-t", edit.length, "-i", edit.path(m["file"])]
-        out = f",afade=t=out:st={edit.length - fade}:d={fade}" if fade else ""
+        out = (",afade=t=in:d=0.01" if edit.start > 0 else "") + f",afade=t=out:st={edit.length - fade}:d={fade}"
         parts.append(f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={m.get('gain_db', 0)}dB{out}[m]")
         names.append("[m]")
     if "game_sound_db" in edit.e:
@@ -269,7 +290,9 @@ def make(edit, draft):
         cmd += ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                 "-frames:v", edit.shots[-1]["t1"] and round(edit.length * edit.fps), "-movflags", "+faststart", out]
         run(cmd)
-    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB). Now run check.py on it.")
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB). Now check it:")
+    beats = f" --beats {shlex.quote(str(edit.path(edit.e['beats'])))} --music-from {edit.start:g}" if "beats" in edit.e else ""
+    print(f"  python3 {shlex.quote(str(Path(__file__).with_name('check.py')))} {shlex.quote(str(out))} --for {'shorts' if edit.h > edit.w else 'steam'}{beats}")
 
 
 def main():
