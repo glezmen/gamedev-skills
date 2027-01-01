@@ -130,4 +130,6 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   movement also at 30 and 144 fps.
 - **Another window, sleep or a permission dialog** can end up in the picture. Capture from inside the game, not from the
   desktop.
+- **Sound.** Someone may be working at this computer: capture without sound unless sound is what you check. How to switch it
+  off in each engine: skill `game-test-writer`, if installed.
 - **Leftover processes.** End the game you started, by its process id, also after a failure.
